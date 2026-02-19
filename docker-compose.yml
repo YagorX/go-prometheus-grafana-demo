@@ -1,0 +1,45 @@
+version: "3.9"
+services:
+  grafana:
+    image: grafana/grafana:10.4.19
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SMTP_ENABLED: "true"
+      GF_SMTP_HOST: "sandbox.smtp.mailtrap.io:587"
+      GF_SMTP_USER: "xxx"
+      GF_SMTP_PASSWORD: "xxx"
+      GF_SMTP_FROM_ADDRESS: "teacher@otus.ru"
+      GF_SERVER_ROOT_URL: "http://localhost:3000"
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./provisioning/prometheus.yaml:/etc/prometheus/prometheus.yml
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+    depends_on:
+      - node-exporter
+      - app1
+
+  node-exporter:
+    image: prom/node-exporter:v1.9.1
+    ports:
+      - "9100:9100"
+    volumes:
+      - /:/host:ro
+    command:
+      - --path.rootfs=/host
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run|var/lib/docker/.+|var/lib/containerd/.+|var/lib/kubelet/.+)($$|/)
+
+  app1:
+    build:
+      context: app1
+    container_name: app1
+    ports:
+      - "9091:9091"
+      - "9092:9092"
+    restart: unless-stopped
